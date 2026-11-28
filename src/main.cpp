@@ -280,7 +280,10 @@ public:
 			filename = filename.absolute().canonical();
 
 		try {
+			auto package = kaba::default_context->get_package_for(filename);
+			//package->load_module()
 			auto s = kaba::default_context->_load_module_throw(filename, flag_just_check_syntax);
+			s->package = package;
 			if (symbols_out_file)
 				export_symbols(s, symbols_out_file);
 			if (flag_show_consts)
