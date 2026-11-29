@@ -226,7 +226,7 @@ public:
 		kaba::default_context->set_installation_root(kaba::guess_environment_path());
 
 
-		auto e = reinterpret_cast<kaba::Context*>(kaba::default_context)->external.get();
+		auto e = reinterpret_cast<kaba::Context*>(kaba::default_context)->global_package->external.get();
 
 		e->link("xxx_delete", (void*)&xxx_delete);
 		e->link("f", (void*)&xxx_fff);
