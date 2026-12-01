@@ -419,13 +419,13 @@ void BackendArm64::correct_implement_commands() {
 			auto p1 = c.p[1];
 
 			int offset = 0;
-			if (is_8b_aligned(p0) and is_8b_aligned(p1))
-			while (offset + 8 <= size) {
-				int reg = _to_register(param_shift(p1, offset, common_types.i64));
-				_from_register(reg, param_shift(p0, offset, common_types.i64));
-				vreg_free(reg);
-				offset += 8;
-			}
+			if (is_8b_aligned(p0) and (is_8b_aligned(p1) or p1.kind == NodeKind::Immediate))
+				while (offset + 8 <= size) {
+					int reg = _to_register(param_shift(p1, offset, common_types.i64));
+					_from_register(reg, param_shift(p0, offset, common_types.i64));
+					vreg_free(reg);
+					offset += 8;
+				}
 			while (offset + 4 <= size) {
 				int reg = _to_register(param_shift(p1, offset, common_types.i32));
 				_from_register(reg, param_shift(p0, offset, common_types.i32));
