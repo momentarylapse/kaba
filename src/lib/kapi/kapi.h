@@ -24,6 +24,8 @@ enum class CompilerFlags {
 };
 
 struct IContext {
+	static constexpr int API_VERSION = 1;
+
 	virtual ~IContext() = default;
 	virtual shared<Module> deprecated__load_module_throw(const Path& filename, bool just_analyse) = 0;
 	virtual shared<Module> deprecated__create_module_for_source_throw(const string& source, const Path& filename, bool just_analyse) = 0;
@@ -51,6 +53,10 @@ struct IContext {
 	virtual Array<CompilerError>& get_errors() = 0;
 	virtual Package* get_package_by_name(const string& name, const Path& caller) = 0;
 	virtual Package* get_package_for(const Path& path) = 0; // dir or file
+
+	virtual int host_api_version() const = 0;
+
+	base::result_void check_api_compatibility(const string& context, int caller_api_version = API_VERSION) const;
 
 	shared_array<Module> public_modules;
 	shared_array<Package> internal_packages;

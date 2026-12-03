@@ -97,6 +97,10 @@ Context::~Context() {
     Context::clean_up();
 }
 
+int Context::host_api_version() const {
+	return API_VERSION;
+}
+
 xfer<Context> Context::create_new_context() const {
 	return create();
 }

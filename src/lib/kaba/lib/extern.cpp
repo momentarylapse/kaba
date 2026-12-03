@@ -181,12 +181,16 @@ Exporter::Exporter(Package* _package) {
 	x_common_types = &common_types;
 }
 Exporter::~Exporter() = default;
-void Exporter::package_info(const string& name, const string& version) {
+void Exporter::_package_info(const string& name, const string& version, int exporter_kapi_version) {
+	const auto x = context()->check_api_compatibility("exporting package " + name, exporter_kapi_version);
+	if (x.has_error())
+		msg_error(x.error().msg);
+
 	if (name != package->name)
 		if (package->name.head(name.num + 1) != (name + "@"))
-			msg_error(format("exporting symbols for wrong package: %s vs %s", name, package->name));
+			msg_error(format("exporting symbols for wrong package: (exporting: %s)  vs  (package: %s)", name, package->name));
 	if (version != package->version)
-		msg_error(format("exporting symbols for wrong package version: %s vs %s (%s)", version, package->version, name));
+		msg_error(format("exporting symbols for wrong version of package '%s': (exporting: %s)  vs  (package: %s)", name, version, package->version));
 }
 void Exporter::declare_class_size(const string& name, int size) {
 	//msg_write("SIZE:  " + name);

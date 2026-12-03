@@ -82,7 +82,7 @@ public:
 
 	explicit Exporter(Package* package);
 	~Exporter() override;
-	void package_info(const string& name, const string& version) override;
+	void _package_info(const string& name, const string& version, int exporter_kapi_version) override;
 	void declare_class_size(const string& name, int size) override;
 	void _declare_class_element(const string& name, int offset) override;
 	void link(const string& name, void* p) override;

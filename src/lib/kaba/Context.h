@@ -95,6 +95,8 @@ struct Context : IContext {
 	Context();
 	~Context() override;
 
+	int host_api_version() const override;
+
 	void clean_up() override;
 
 
