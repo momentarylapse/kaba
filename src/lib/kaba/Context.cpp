@@ -239,24 +239,6 @@ shared<Module> Context::deprecated__create_module_for_source_throw(const string&
 	return *x;
 }
 
-void exception_to_errors(const Exception& e, Array<CompilerError>& errors) {
-	errors.clear();
-	CompilerError ee;
-	ee.message = e.message();
-	auto _e = &e;
-	while (_e) {
-		ErrorLocation l;
-		l.filename = _e->filename;
-		l.expression = _e->expression;
-		l.line = _e->line;
-		l.column = _e->column;
-		l.offset = 0;//_e->offset;
-		ee.locations.add(l);
-		_e = _e->parent.get();
-	}
-	errors.add(ee);
-}
-
 base::result<shared<Module>> Context::load_module(const Path& filename, CompilerFlags flags) {
 	auto _filename = absolute_module_path(filename);
 
@@ -314,23 +296,12 @@ shared<Module> Context::create_empty_module(const Path &filename) {
 }*/
 
 base::result_void Context::execute_single_command(const string &cmd) {
-	try {
-		_execute_single_command_throw(cmd);
-	} catch (Exception& e) {
-		exception_to_errors(e, last_compiler_errors);
-		return base::Error(e.message());
-	}
-	return base::result_success();
-}
-
-// bad:  should clean up in case of errors!
-void Context::_execute_single_command_throw(const string &cmd) {
 	if (cmd.num < 1)
-		return;
+		return base::result_success();
 	//msg_write("command: " + cmd);
 
     auto s = create_empty_module("<command-line>");
-	loading_module_stack.add(s);
+	compile_context_begin(s.get());
 	auto tree = s->tree.get();
 	tree->default_import();
 	auto parser = new Parser(tree);
@@ -345,10 +316,10 @@ void Context::_execute_single_command_throw(const string &cmd) {
 // find expressions
 	parser->Exp.analyse(tree, cmd);
 	if (parser->Exp.empty()) {
-		//clear_exp_buffer(&ps->Exp);
-		return;
+		compile_context_end();
+		return base::result_success();
 	}
-	
+
 	for (auto p: weak(internal_packages))
 		if (!p->auto_import)
 			tree->import_data_single_item({p->main_module, true}, str(p->main_module->filename), -1, false);
@@ -361,6 +332,9 @@ void Context::_execute_single_command_throw(const string &cmd) {
 
 	parser->Exp.reset_walker();
 
+
+	try {
+
 	// parse
 	func->block_node->type = common_types.unknown;
 	parser->parse_abstract_complete_command_into_block(func->block_node.get());
@@ -371,11 +345,13 @@ void Context::_execute_single_command_throw(const string &cmd) {
 	parser->realize_tree(func->block_node.get());
 	parser->con.concretify_node(func->block_node.get(), func->block.get(), func->name_space);
 
-	if (func->block_node->params.num == 0)
-		return;
+	if (func->block_node->params.num == 0) {
+		compile_context_end();
+		return base::result_success();
+	}
 
 	auto node = func->block_node->params[0];
-	
+
 	// implicit print(...)?
 	if (node->type != common_types._void) {
 		auto n_str = parser->con.add_converter_str(node, true);
@@ -401,7 +377,8 @@ void Context::_execute_single_command_throw(const string &cmd) {
 
 	if (config.target.interpreted) {
 		s->interpreter->run("--command-func--");
-		return;
+		compile_context_end();
+		return base::result_success();
 	}
 
 // execute
@@ -411,6 +388,18 @@ void Context::_execute_single_command_throw(const string &cmd) {
 		if (f)
 			f();
 	}
+
+	} catch (Exception& e) {
+		compile_context_end();
+		return base::Error(e.message());
+	}
+
+	compile_context_end();
+	return base::result_success();
+}
+
+// bad:  should clean up in case of errors!
+void Context::deprecated__execute_single_command_throw(const string &cmd) {
 }
 
 Array<CompilerError>& Context::get_errors() {

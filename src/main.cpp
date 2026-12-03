@@ -158,12 +158,11 @@ public:
 		});
 		p.cmd("-c/--command", "CODE", "compile and run a single command", [this] (const Array<string> &a) {
 			init_environment();
-			try {
-				static_cast<kaba::Context*>(kaba::default_context)->additional_import_packages = additional_import_packages;
-				kaba::default_context->_execute_single_command_throw(a[0]);
-			} catch (Exception &e) {
-				die(e.message());
-			}
+			static_cast<kaba::Context*>(kaba::default_context)->additional_import_packages = additional_import_packages;
+			auto x = kaba::default_context->execute_single_command(a[0]);
+			if (x.has_error())
+				die(kaba::default_context->get_errors()[0].str());
+
 			kaba::default_context->clean_up();
 		});
 		p.cmd("", "FILENAME ...", "compile and run a file", [this] (const Array<string> &a) {

@@ -30,7 +30,7 @@ struct IContext {
 	virtual shared<Module> deprecated__load_module_throw(const Path& filename, bool just_analyse) = 0;
 	virtual shared<Module> deprecated__create_module_for_source_throw(const string& source, const Path& filename, bool just_analyse) = 0;
 	virtual xfer<Context> create_new_context() const = 0;
-	virtual void _execute_single_command_throw(const string& cmd) = 0;
+	virtual void deprecated__execute_single_command_throw(const string& cmd) = 0;
 	virtual void clean_up() = 0;
 	virtual const Class* get_dynamic_type(const VirtualBase* o) const = 0;
 	virtual Package* _get_package_deprecated(const string& name) = 0;

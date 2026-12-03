@@ -164,7 +164,7 @@ string Path::basename_no_ext() const {
 	int pos = b.rfind(".");
 	if (pos >= 0)
 		return b.head(pos);
-	return "";
+	return b;
 }
 
 Path Path::no_ext() const {

@@ -111,7 +111,7 @@ struct Context : IContext {
 	Array<string> additional_import_packages;
 
 	base::result_void execute_single_command(const string& cmd) override;
-	void _execute_single_command_throw(const string& cmd) override;
+	void deprecated__execute_single_command_throw(const string& cmd) override;
 	xfer<Context> create_new_context() const override;
 
 	const Class* get_dynamic_type(const VirtualBase* p) const override;
