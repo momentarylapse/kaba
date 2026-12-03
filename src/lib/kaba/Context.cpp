@@ -258,6 +258,7 @@ base::result<shared<Module>> Context::load_module(const Path& filename, Compiler
 }
 
 base::result<shared<Module>> Context::create_module_for_source(const string& source, const Path& filename, CompilerFlags flags) {
+	int num_errors_before = get_errors().num;
 
 	bool just_analyse = flags == CompilerFlags::JustParse;
 
@@ -272,6 +273,9 @@ base::result<shared<Module>> Context::create_module_for_source(const string& sou
 	// load
 	auto module = p->create_empty_module(filename);
 	RESULT_PROPAGATE_ERROR_VOID(module->load_from_source(source, just_analyse));
+
+	if (get_errors().num > num_errors_before)
+		return base::Error("...");
 
 	base::remove_if(public_modules, [&_filename] (shared<Module> m) {
 		return m->filename == _filename;

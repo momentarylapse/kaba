@@ -143,6 +143,13 @@ void ExpressionBuffer::jump(int token_id) {
 	cur = cur_line->tokens[_cur_exp].name;
 }
 
+void ExpressionBuffer::skip_to_next_line_with_indent(int indent) {
+	if (!end_of_file())
+		next_line();
+	while (!end_of_file() and cur_line->indent > indent)
+		next_line();
+}
+
 bool ExpressionBuffer::end_of_file() const {
 	return (int_p)cur_line >= (int_p)&lines.back(); // last line = "-eol-"*/
 }

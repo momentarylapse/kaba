@@ -84,6 +84,7 @@ struct ExpressionBuffer {
 	void next_line();
 	bool end_of_file() const;
 	void jump(int token_id);
+	void skip_to_next_line_with_indent(int indent);
 
 	std::function<void()> do_error_endl;
 	void do_error_analyse(const string& msg, int pos, int line_no, int offset);

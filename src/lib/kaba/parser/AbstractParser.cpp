@@ -15,17 +15,21 @@ AbstractParser::AbstractParser(SyntaxTree* t, ExpressionBuffer& buf):
 	Exp.cur_line = nullptr;
 }
 
-void AbstractParser::do_error(const string &str, shared<Node> node) {
-	do_error_exp(str, node->token_id);
+void AbstractParser::do_error(const string &str, shared<Node> node, bool allow_throw) {
+	do_error_exp(str, node->token_id, allow_throw);
 }
 
-void AbstractParser::do_error(const string &str, int token_id) {
-	do_error_exp(str, token_id);
+void AbstractParser::do_error(const string &str, int token_id, bool allow_throw) {
+	do_error_exp(str, token_id, allow_throw);
 }
 
-void AbstractParser::do_error_exp(const string &str, int override_token_id) {
-	if (Exp.lines.num == 0)
-		throw Exception(str, "", 0, 0, 0, tree->module);
+void AbstractParser::do_error_exp(const string &str, int override_token_id, bool allow_throw) {
+	if (Exp.lines.num == 0) {
+		context->add_error(str, "", 0, 0, 0);
+		if (allow_throw)
+			throw Exception(str, "", 0, 0, 0, tree->module);
+		return;
+	}
 
 	// what data do we have?
 	int token_id = Exp.cur_token();
@@ -43,7 +47,8 @@ void AbstractParser::do_error_exp(const string &str, int override_token_id) {
 #ifdef CPU_ARM
 	msg_error(str);
 #endif
-	throw Exception(str, expr, physical_line, pos, offset, tree->module);
+	if (allow_throw)
+		throw Exception(str, expr, physical_line, pos, offset, tree->module);
 }
 
 void AbstractParser::expect_no_new_line(const string &error_msg) {
@@ -1272,30 +1277,35 @@ shared<Node> AbstractParser::parse_abstract_class() {
 		if (Exp.end_of_file())
 			break;
 
-		if (Exp.cur == Identifier::Enum) {
-			node->add(parse_abstract_enum());
-		} else if ((Exp.cur == Identifier::Class) or (Exp.cur == Identifier::Struct) or (Exp.cur == Identifier::Interface) or (Exp.cur == Identifier::Namespace) or (Exp.cur == Identifier::Trait)) {
-			auto n = parse_abstract_class();
-			node->add(n);
-		} else if (Exp.cur == Identifier::Func) {
-			auto flags = Flags::None;
-			if (meta == "interface")
-				flags_set(flags, Flags::Virtual);
-			if (meta == "namespace")
-				flags_set(flags, Flags::Static);
-			node->add(parse_abstract_function(flags));
-		} else if ((Exp.cur == Identifier::Const) or (Exp.cur == Identifier::Let)) {
-			node->add(parse_abstract_named_const());
-		} else if (Exp.cur == Identifier::Var) {
-			auto nodes = parse_abstract_variable_declaration();
-			for (auto n: weak(nodes))
+		try {
+			if (Exp.cur == Identifier::Enum) {
+				node->add(parse_abstract_enum());
+			} else if ((Exp.cur == Identifier::Class) or (Exp.cur == Identifier::Struct) or (Exp.cur == Identifier::Interface) or (Exp.cur == Identifier::Namespace) or (Exp.cur == Identifier::Trait)) {
+				auto n = parse_abstract_class();
 				node->add(n);
-		} else if (Exp.cur == Identifier::Use) {
-			node->add(parse_abstract_class_use_statement());
-		} else {
-			auto nodes = parse_abstract_variable_declaration();
-			for (auto n: weak(nodes))
-				node->add(n);
+			} else if (Exp.cur == Identifier::Func) {
+				auto flags = Flags::None;
+				if (meta == "interface")
+					flags_set(flags, Flags::Virtual);
+				if (meta == "namespace")
+					flags_set(flags, Flags::Static);
+				node->add(parse_abstract_function(flags));
+			} else if ((Exp.cur == Identifier::Const) or (Exp.cur == Identifier::Let)) {
+				node->add(parse_abstract_named_const());
+			} else if (Exp.cur == Identifier::Var) {
+				auto nodes = parse_abstract_variable_declaration();
+				for (auto n: weak(nodes))
+					node->add(n);
+			} else if (Exp.cur == Identifier::Use) {
+				node->add(parse_abstract_class_use_statement());
+			} else {
+				auto nodes = parse_abstract_variable_declaration();
+				for (auto n: weak(nodes))
+					node->add(n);
+			}
+		} catch (...) {
+			// recover...
+			Exp.skip_to_next_line_with_indent(indent0 + 1);
 		}
 	}
 	Exp.rewind();
@@ -1503,39 +1513,45 @@ shared<Node> AbstractParser::parse_abstract_top_level() {
 	// global definitions (enum, class, variables and functions)
 	while (!Exp.end_of_file()) {
 
-		if (Exp.cur == Identifier::Use) {
-			// TODO make abstract...?
-			f_parse_import();
+		try {
+			if (Exp.cur == Identifier::Use) {
+				// TODO make abstract...?
+				f_parse_import();
 
-		// enum
-		} else if (Exp.cur == Identifier::Enum) {
-			node->add(parse_abstract_enum());
+				// enum
+			} else if (Exp.cur == Identifier::Enum) {
+				node->add(parse_abstract_enum());
 
-		// class
-		} else if ((Exp.cur == Identifier::Class) or (Exp.cur == Identifier::Struct) or (Exp.cur == Identifier::Interface) or (Exp.cur == Identifier::Namespace) or (Exp.cur == Identifier::Trait)) {
-			node->add(parse_abstract_class());
+				// class
+			} else if ((Exp.cur == Identifier::Class) or (Exp.cur == Identifier::Struct) or (Exp.cur == Identifier::Interface) or (Exp.cur == Identifier::Namespace) or (Exp.cur == Identifier::Trait)) {
+				node->add(parse_abstract_class());
 
-		// func
-		} else if (Exp.cur == Identifier::Func) {
-			node->add(parse_abstract_function(Flags::Static));
+				// func
+			} else if (Exp.cur == Identifier::Func) {
+				node->add(parse_abstract_function(Flags::Static));
 
-		// macro
-		} else if (Exp.cur == Identifier::Macro) {
-			node->add(parse_abstract_function(Flags::Static | Flags::Macro));
+				// macro
+			} else if (Exp.cur == Identifier::Macro) {
+				node->add(parse_abstract_function(Flags::Static | Flags::Macro));
 
-		} else if ((Exp.cur == Identifier::Const) or (Exp.cur == Identifier::Let)) {
-			node->add(parse_abstract_named_const());
+			} else if ((Exp.cur == Identifier::Const) or (Exp.cur == Identifier::Let)) {
+				node->add(parse_abstract_named_const());
 
-		} else if (Exp.cur == Identifier::Var) {
-			auto nodes = parse_abstract_variable_declaration();
-			for (auto n: weak(nodes))
-				node->add(n);
+			} else if (Exp.cur == Identifier::Var) {
+				auto nodes = parse_abstract_variable_declaration();
+				for (auto n: weak(nodes))
+					node->add(n);
 
-		} else {
-			do_error_exp("unknown top level definition");
+			} else {
+				do_error_exp("unknown top level definition");
+			}
+			if (!Exp.end_of_file())
+				Exp.next_line();
+
+		} catch (...) {
+			// recover
+			Exp.skip_to_next_line_with_indent(0);
 		}
-		if (!Exp.end_of_file())
-			Exp.next_line();
 	}
 	return node;
 }

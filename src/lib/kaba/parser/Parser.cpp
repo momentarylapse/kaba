@@ -897,10 +897,12 @@ void Parser::concretify_all_functions() {
 	//for (auto *f: function_needs_parsing)   might add lambda functions...
 	for (int i=0; i<functions_to_concretify.num; i++) {
 		auto f = functions_to_concretify[i];
-		if (!f->is_extern() and (f->token_id >= 0)) {
-			if (!f->is_template() and !f->is_macro())
-				con.concretify_function_body(f);
-		}
+		try {
+			if (!f->is_extern() and (f->token_id >= 0)) {
+				if (!f->is_template() and !f->is_macro())
+					con.concretify_function_body(f);
+			}
+		} catch (...) {}
 	}
 
 	cur_func = nullptr;

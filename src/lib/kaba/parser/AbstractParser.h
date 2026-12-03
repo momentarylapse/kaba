@@ -22,9 +22,9 @@ class AbstractParser {
 public:
 	explicit AbstractParser(SyntaxTree* tree, ExpressionBuffer& buf);
 
-	void do_error(const string &msg, shared<Node> node);
-	void do_error(const string &msg, int token_id);
-	void do_error_exp(const string &msg, int override_token_id = -1);
+	void do_error(const string &msg, shared<Node> node, bool allow_throw = true);
+	void do_error(const string &msg, int token_id, bool allow_throw = true);
+	void do_error_exp(const string &msg, int override_token_id = -1, bool allow_throw = true);
 	void expect_no_new_line(const string &error_msg = "");
 	void expect_new_line(const string &error_msg = "");
 	void expect_new_line_with_indent();

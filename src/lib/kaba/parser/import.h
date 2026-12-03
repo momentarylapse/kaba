@@ -8,7 +8,7 @@
 #ifndef SRC_LIB_KABA_PARSER_IMPORT_H_
 #define SRC_LIB_KABA_PARSER_IMPORT_H_
 
-#include "../../base/pointer.h"
+#include <lib/base/pointer.h>
 
 namespace kaba {
 
