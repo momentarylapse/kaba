@@ -77,6 +77,7 @@ struct CompilerConfiguration {
 	bool allow_output_stage(const string &stage) const;
 	bool show_filenames = false;
 	bool show_compiler_stats = false;
+	bool _debug_errors = false;
 
 	bool fully_linear_output = false;
 	bool remove_unused = false;

@@ -25,8 +25,8 @@ enum class CompilerFlags {
 
 struct IContext {
 	virtual ~IContext() = default;
-	virtual shared<Module> _load_module_throw(const Path& filename, bool just_analyse) = 0;
-	virtual shared<Module> _create_module_for_source_throw(const string& source, const Path& filename, bool just_analyse) = 0;
+	virtual shared<Module> deprecated__load_module_throw(const Path& filename, bool just_analyse) = 0;
+	virtual shared<Module> deprecated__create_module_for_source_throw(const string& source, const Path& filename, bool just_analyse) = 0;
 	virtual xfer<Context> create_new_context() const = 0;
 	virtual void _execute_single_command_throw(const string& cmd) = 0;
 	virtual void clean_up() = 0;

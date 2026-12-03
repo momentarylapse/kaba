@@ -46,7 +46,9 @@ struct ErrorLocation {
 
 struct CompilerError {
 	string message;
+	string expression;
 	Array<ErrorLocation> locations;
+	string str() const;
 };
 
 struct Package : Sharable<base::Empty> {
@@ -98,8 +100,8 @@ struct Context : IContext {
 
 	base::result<shared<Module>> load_module(const Path &filename, CompilerFlags flags=CompilerFlags::None) override;
 	base::result<shared<Module>> create_module_for_source(const string &source, const Path &filename, CompilerFlags flags=CompilerFlags::None) override;
-	shared<Module> _load_module_throw(const Path& filename, bool just_analyse) override;
-	shared<Module> _create_module_for_source_throw(const string& source, const Path& filename, bool just_analyse) override;
+	shared<Module> deprecated__load_module_throw(const Path& filename, bool just_analyse) override;
+	shared<Module> deprecated__create_module_for_source_throw(const string& source, const Path& filename, bool just_analyse) override;
 	shared<Module> create_empty_module(const Path& filename);
 	//void remove_module(Module *s);
 	Array<CompilerError>& get_errors() override;
@@ -136,6 +138,13 @@ struct Context : IContext {
 	void* get_global_symbol(const string& package, const string& name) override;
 
 	Array<CompilerError> last_compiler_errors;
+	Array<ErrorLocation> compile_context_locations;
+	Array<shared<Module>> loading_module_stack;
+	void compile_context_begin(Module* module);
+	void compile_context_import_from(int token_id_import);
+	void compile_context_end();
+	void add_error(const string& msg, const string& expression, int offset, int line, int column);
+	Exception last_error_to_exception() const;
 };
 
 void make_context_public(IExporter* e);

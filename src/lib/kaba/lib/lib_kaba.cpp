@@ -5,7 +5,8 @@
 #include "shared.h"
 #include "../dynamic/exception.h"
 #include "../dynamic/dynamic.h"
-#include "lib/base/error.h"
+#include <lib/base/error.h>
+#include <lib/os/msg.h>
 
 
 namespace kaba {
@@ -43,21 +44,14 @@ public:
 	}
 };
 
-extern Array<shared<Module>> loading_module_stack;
-Package* get_package_containing_module(Module* m) {
-	for (auto p: default_context->external_packages)
-		if (m->filename.is_in(p->directory))
-			return p;
-	return nullptr;
-}
-
 Module* get_current_module() {
-	return loading_module_stack.back().get();
+	return ((Context*)default_context)->loading_module_stack.back().get();
 }
 
 Package* get_current_package() {
-	auto m = get_current_module();
-	return get_package_containing_module(m);
+	if (auto m = get_current_module())
+		return m->package;
+	return nullptr;
 }
 
 Path get_installation_root() {

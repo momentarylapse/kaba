@@ -205,7 +205,11 @@ shared<Node> Parser::try_parse_format_string(Block *block, Value &v, int token_i
 
 		//msg_write("format:  " + xx);
 		ExpressionBuffer ee;
-		ee.analyse(tree, xx);
+		try {
+			ee.analyse(tree, xx);
+		} catch (Exception& e) {
+			throw;
+		}
 		ee.lines[0].physical_line = Exp.token_logical_line(token_id)->physical_line;
 		for (auto& t: ee.lines[0].tokens)
 			t.pos += Exp.token_line_offset(token_id) + p0 + 2;

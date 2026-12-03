@@ -7,9 +7,10 @@
 
 #pragma once
 
-#include "../base/base.h"
-#include "../base/pointer.h"
-#include "../os/path.h"
+#include <lib/base/base.h>
+#include <lib/base/pointer.h>
+#include <lib/base/error.h>
+#include <lib/os/path.h>
 #include "asm/asm.h"
 
 namespace kaba {
@@ -31,7 +32,7 @@ public:
 	Module(Context *c, const Path &filename);
 	~Module();
 
-	void load(const Path &filename, bool just_analyse = false);
+	base::result_void load_from_source(const string& source, bool just_analyse = false);
 
 	// error messages
 	void do_error(const string &msg, int override_token = -1);

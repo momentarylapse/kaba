@@ -54,7 +54,7 @@ struct ExpressionBuffer {
 	string line_str(Line *l) const;
 	void show();
 
-	void analyse(SyntaxTree *ps, const string &source);
+	void analyse(SyntaxTree *ps, const string &source); // throws!
 	bool analyse_expression(const char *source, int &pos, ExpressionBuffer::Line *l, int &line_no);
 	bool analyse_line(const char *source, ExpressionBuffer::Line *l, int &line_no);
 	void analyse_logical_line(const char *source, ExpressionBuffer::Line *l, int &line_no);

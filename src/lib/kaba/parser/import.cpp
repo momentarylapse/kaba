@@ -14,7 +14,6 @@
 
 namespace kaba {
 
-extern Array<shared<Module>> loading_module_stack;
 void SetImmortal(SyntaxTree *ps);
 
 
@@ -76,26 +75,23 @@ shared<Module> get_import_module(Parser* parser, const string& name, int token_i
 		return nullptr;
 		//parser->do_error(format("can not find import '%s'", name), token_id);
 
-	for (auto ss: weak(loading_module_stack))
+	for (auto ss: weak(parser->context->loading_module_stack))
 		if (ss->filename == location->filename)
 			parser->do_error("recursive import", token_id);
 
 	msg_right();
-	shared<Module> include;
-	try {
-		include = parser->context->_load_module_throw(location->filename, parser->tree->module->just_analyse or config.fully_linear_output);
-		include->package = location->package;
-		// os-includes will be appended to syntax_tree... so don't compile yet
-	} catch (kaba::Exception &e) {
+	parser->context->compile_context_import_from(token_id);
+	auto flags = CompilerFlags::None;
+	if (parser->tree->module->just_analyse or config.fully_linear_output)
+		flags = CompilerFlags::JustParse;
+	auto x = parser->context->load_module(location->filename, flags);
+	if (x.has_error()) {
 		msg_left();
-
-		auto p = new Exception(e);
-		e.line = parser->Exp.token_physical_line_no(token_id);
-		e.column = parser->Exp.token_line_offset(token_id);
-		e.filename = parser->tree->module->filename;
-		e.parent = p;
-		throw e;
+		throw Exception("...import", "", -1, -1, -1, parser->tree->module);
 	}
+	auto include = *x;
+	include->package = location->package;
+	// os-includes will be appended to syntax_tree... so don't compile yet
 
 	msg_left();
 	return include;

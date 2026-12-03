@@ -11,7 +11,9 @@
 #include <lib/os/file.h>
 #include <lib/os/filesystem.h>
 #include <lib/any/any.h>
-
+#include <lib/base/iter.h>
+#include <lib/base/sort.h>
+#include <lib/base/algo.h>
 #include "parser/import.h"
 #if HAS_LIB_DL
 #include <dlfcn.h>
@@ -27,22 +29,23 @@ extern Array<shared<Module>> loading_module_stack;
 Exception::Exception(const string &_message, const string &_expression, int _line, int _column, int _offset, Module *s) :
 	Asm::Exception(_message, _expression, _line, _column, _offset)
 {
-	filename = s->filename;
+	if (s)
+		filename = s->filename;
 }
 
 Exception::Exception(const Asm::Exception &e, Module *s, Function *f) :
 	Asm::Exception(e)
 {
 	filename = s->filename;
-	text = format("assembler: %s, %s", message(), f->long_name());
+	text = format("assembler: %s, %s", text, f->long_name());
 }
 
 Exception::Exception(const Exception& e) :
 	Asm::Exception(e.text, e.expression, e.line, e.column, e.offset)
 {
 	filename = e.filename;
-	if (e.parent.get())
-		parent = new Exception(*e.parent.get());
+	if (e.parent)
+		parent = new Exception(*e.parent);
 }
 
 string Exception::message() const {
@@ -67,6 +70,13 @@ string Exception::message() const {
 	}
 	locations.reverse();
 	return m + "\nat: " + implode(locations, "\nimported at: ");
+}
+
+string CompilerError::str() const {
+	string m = format("\"%s\": %s", expression, message);
+	for (const auto& [i, l]: enumerate(base::reverse(locations)))
+		m += format("\n%s: %s, line %d", (i == 0) ? "at" : "imported at ", l.filename, l.line + 1);
+	return m;
 }
 
 
@@ -144,6 +154,10 @@ Package* Context::load_package_for(const Path& path) {
 
 
 Package* Context::try_load_package_dir(const Path& dir) {
+	for (auto p: external_packages)
+		if (p->directory == dir)
+			return p;
+
 	// is a package directory?
 	if (!os::fs::exists(dir | ".kaba-package"))
 		return nullptr;
@@ -207,43 +221,18 @@ shared<Module> Package::create_empty_module(const Path &filename) {
 	return s;
 }
 
-shared<Module> Context::_load_module_throw(const Path& filename, bool just_analyse) {
-	//msg_write("loading " + filename.str());
-	config.allow_compilation = !just_analyse;
-
-	auto _filename = absolute_module_path(filename);
-
-	// already loaded?
-	for (auto ps: public_modules)
-		if (ps->filename == _filename)
-			return ps;
-
-	// in package?
-	auto p = get_package_for(filename);
-
-	// load
-	auto module = p->create_empty_module(filename);
-	module->load(filename, just_analyse);
-
-	// store module in database
-	public_modules.add(module);
-	return module;
+shared<Module> Context::deprecated__load_module_throw(const Path& filename, bool just_analyse) {
+	auto x = load_module(filename, just_analyse ? CompilerFlags::JustParse : CompilerFlags::None);
+	if (x.has_error())
+		throw Exception("...lmt", "", 0, 0, 0, nullptr);
+	return *x;
 }
 
-shared<Module> Context::_create_module_for_source_throw(const string& source, const Path& filename, bool just_analyse) {
-	config.allow_compilation = !just_analyse;
-    auto module = create_empty_module(filename);
-	module->just_analyse = just_analyse;
-	module->filename = filename;
-	module->tree->parser = new Parser(module->tree.get());
-	module->tree->default_import();
-	module->tree->parser->parse_buffer(source, just_analyse);
-	created_modules.add(module);
-
-	if (!just_analyse)
-		Compiler::compile(module.get());
-
-	return module;
+shared<Module> Context::deprecated__create_module_for_source_throw(const string& source, const Path& filename, bool just_analyse) {
+	auto x = create_module_for_source(source, filename, just_analyse ? CompilerFlags::JustParse : CompilerFlags::None);
+	if (x.has_error())
+		throw Exception("...cmfst", "", 0, 0, 0, nullptr);
+	return *x;
 }
 
 void exception_to_errors(const Exception& e, Array<CompilerError>& errors) {
@@ -265,21 +254,45 @@ void exception_to_errors(const Exception& e, Array<CompilerError>& errors) {
 }
 
 base::result<shared<Module>> Context::load_module(const Path& filename, CompilerFlags flags) {
-	try {
-		return _load_module_throw(filename, flags == CompilerFlags::JustParse);
-	} catch (Exception& e) {
-		exception_to_errors(e, last_compiler_errors);
-		return base::Error(e.message());
+	auto _filename = absolute_module_path(filename);
+
+	// already loaded?
+	for (auto ps: public_modules)
+		if (ps->filename == _filename)
+			return ps;
+
+	// read file
+	auto source = os::fs::read_text2(_filename);
+	if (source.has_error()) {
+		loading_module_stack.pop();
+		return source.error();
 	}
+
+	return create_module_for_source(*source, filename, flags);
 }
 
 base::result<shared<Module>> Context::create_module_for_source(const string& source, const Path& filename, CompilerFlags flags) {
-	try {
-		return _create_module_for_source_throw(source, filename, flags == CompilerFlags::JustParse);
-	} catch (Exception& e) {
-		exception_to_errors(e, last_compiler_errors);
-		return base::Error(e.message());
-	}
+
+	bool just_analyse = flags == CompilerFlags::JustParse;
+
+	//msg_write("loading " + filename.str());
+	config.allow_compilation = !just_analyse;
+
+	auto _filename = absolute_module_path(filename);
+
+	// in package?
+	auto p = get_package_for(filename);
+
+	// load
+	auto module = p->create_empty_module(filename);
+	RESULT_PROPAGATE_ERROR_VOID(module->load_from_source(source, just_analyse));
+
+	base::remove_if(public_modules, [&_filename] (shared<Module> m) {
+		return m->filename == _filename;
+	});
+	public_modules.add(module);
+
+	return module;
 }
 
 shared<Module> Context::create_empty_module(const Path &filename) {
@@ -398,6 +411,54 @@ void Context::_execute_single_command_throw(const string &cmd) {
 
 Array<CompilerError>& Context::get_errors() {
 	return last_compiler_errors;
+}
+
+void Context::compile_context_begin(Module* module) {
+	loading_module_stack.add(module);
+	compile_context_locations.add(ErrorLocation{"", module->filename, -1, -1, -1});
+}
+
+void Context::compile_context_import_from(int token_id_import) {
+	if (compile_context_locations.num > 0) {
+		auto m = loading_module_stack.back();
+		compile_context_locations.back().offset = m->tree->parser->Exp.token_offset(token_id_import);
+		compile_context_locations.back().line = m->tree->parser->Exp.token_physical_line_no(token_id_import);
+		compile_context_locations.back().column = m->tree->parser->Exp.token_line_offset(token_id_import);
+	}
+}
+
+void Context::compile_context_end() {
+	loading_module_stack.pop();
+	compile_context_locations.pop();
+}
+
+void Context::add_error(const string& msg, const string& expression, int offset, int line, int column) {
+
+	auto loc = compile_context_locations;
+	loc.back().offset = offset;
+	loc.back().line = line;
+	loc.back().column = column;
+	last_compiler_errors.add(CompilerError{msg, expression, loc});
+
+	if (config._debug_errors) {
+		msg_write(">>>>>>>>>>>>>>>>>>>>>>>");
+		msg_write(msg);
+		for (const auto& l: loc)
+			msg_write(format("%s  %d %d", l.filename, l.line, l.column));
+		msg_write("<<<<<<<<<<<<<<<<<<<<<<<");
+	}
+
+	/*last_compiler_errors.add(CompilerError(msg, ErrorLocation("", offset, line, column));
+
+	int physical_line = Exp.token_physical_line_no(token_id);
+	int pos = Exp.token_line_offset(token_id);
+	int offset = Exp.token_offset(token_id);
+	string expr = Exp.get_token(token_id);
+
+#ifdef CPU_ARM
+	msg_error(str);
+#endif
+	throw Exception(str, expr, physical_line, pos, offset, tree->module);*/
 }
 
 

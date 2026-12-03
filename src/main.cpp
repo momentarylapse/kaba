@@ -279,20 +279,15 @@ public:
 		else
 			filename = filename.absolute().canonical();
 
-		try {
-			auto package = kaba::default_context->get_package_for(filename);
-			//package->load_module()
-			auto s = kaba::default_context->_load_module_throw(filename, flag_just_check_syntax);
-			s->package = package;
-			if (symbols_out_file)
-				export_symbols(s, symbols_out_file);
-			if (flag_show_consts)
-				show_constants(s);
-			return s;
-		} catch (kaba::Exception &e) {
-			die(e.message());
-		}
-		return nullptr;
+		auto s = kaba::default_context->load_module(filename, flag_just_check_syntax ? kaba::CompilerFlags::JustParse : kaba::CompilerFlags::None);
+		if (s.has_error())
+			die(kaba::default_context->get_errors()[0].str());
+
+		if (symbols_out_file)
+			export_symbols(*s, symbols_out_file);
+		if (flag_show_consts)
+			show_constants(*s);
+		return *s;
 	}
 
 	void execute(shared<kaba::Module> s, const Array<string> &args) {

@@ -38,6 +38,7 @@ void AbstractParser::do_error_exp(const string &str, int override_token_id) {
 	int pos = Exp.token_line_offset(token_id);
 	int offset = Exp.token_offset(token_id);
 	string expr = Exp.get_token(token_id);
+	context->add_error(str, expr, offset, physical_line, pos);
 
 #ifdef CPU_ARM
 	msg_error(str);
