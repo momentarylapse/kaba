@@ -380,7 +380,9 @@ void AutoImplementerInternal::implement_functions(const Class *t) {
 
 void AutoImplementer::implement_from_code(Function *f, const string &code) {
 	ExpressionBuffer xp;
-	xp.analyse(tree, code);
+	auto res = xp.analyse(tree, code);
+	if (res.has_error())
+		throw Exception(res.error().msg, "", -1, -1, -1, nullptr);
 	//xp.show();
 	AbstractParser abstract_parser(tree, xp);
 	xp.reset_walker();

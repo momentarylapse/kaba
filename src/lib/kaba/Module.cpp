@@ -41,17 +41,11 @@ base::result_void Module::load_from_source(const string& source, bool _just_anal
 
 	tree->default_import();
 
-	try {
-		parser->parse_buffer(source, just_analyse);
+	RESULT_PROPAGATE_ERROR_VOID_CLEANUP(parser->parse_buffer(source, just_analyse), context->compile_context_end());
 
-		if (!just_analyse)
-			Compiler::compile(this);
+	if (!just_analyse)
+		RESULT_PROPAGATE_ERROR_VOID_CLEANUP(Compiler::compile(this), context->compile_context_end());
 
-	} catch (Exception &e) {
-		context->compile_context_end();
-	//	throw e;
-		return base::Error(e.message());
-	}
 	context->compile_context_end();
 	return base::result_success();
 }

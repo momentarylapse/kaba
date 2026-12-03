@@ -257,39 +257,44 @@ void ExpressionBuffer::merge_logical_lines() {
 	}
 }
 
-void ExpressionBuffer::analyse(SyntaxTree *ps, const string &_source) {
-	syntax = ps;
-	string source = _source + string("\0", 1); // :P
-	clear();
+base::result_void ExpressionBuffer::analyse(SyntaxTree *ps, const string &_source) {
+	try {
+		syntax = ps;
+		string source = _source + string("\0", 1); // :P
+		clear();
 
-	// scan all lines
-	const char *buf = (char*)source.data;
-	for (int i=0;true;i++) {
-		//exp_add_line(&Exp);
-		cur_line->physical_line = i;
-		cur_line->offset = (int)((int_p)buf - (int_p)source.data);
-		if (analyse_line(buf, cur_line, i))
-			break;
-		buf += cur_line->length + 1;
+		// scan all lines
+		const char *buf = (char*)source.data;
+		for (int i=0;true;i++) {
+			//exp_add_line(&Exp);
+			cur_line->physical_line = i;
+			cur_line->offset = (int)((int_p)buf - (int_p)source.data);
+			if (analyse_line(buf, cur_line, i))
+				break;
+			buf += cur_line->length + 1;
+		}
+
+		merge_logical_lines();
+
+		//show();
+
+
+		// safety
+		temp_line.tokens.clear();
+		temp_line.indent = 0;
+		lines.add(temp_line);
+		for (auto &l: lines) {
+			Token e;
+			e.name = str_eol;
+			e.pos = l.length;
+			l.tokens.add(e);
+		}
+
+		update_meta_data();
+	} catch (Exception& e) {
+		return base::Error(e.text);
 	}
-
-	merge_logical_lines();
-
-	//show();
-
-	
-	// safety
-	temp_line.tokens.clear();
-	temp_line.indent = 0;
-	lines.add(temp_line);
-	for (auto &l: lines) {
-		Token e;
-		e.name = str_eol;
-		e.pos = l.length;
-		l.tokens.add(e);
-	}
-
-	update_meta_data();
+	return base::result_success();
 }
 
 string ExpressionBuffer::line_str(Line *l) const {

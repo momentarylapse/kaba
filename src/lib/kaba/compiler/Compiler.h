@@ -22,7 +22,7 @@ public:
 	Compiler(Module *m);
 	~Compiler();
 
-	static void compile(Module *m);
+	static base::result_void compile(Module *m);
 
 	void _compile();
 	void map_constants_to_opcode();

@@ -31,15 +31,15 @@ class Parser : public AbstractParser {
 public:
 	explicit Parser(SyntaxTree *syntax);
 
-	void parse_buffer(const string &buffer, bool just_analyse);
+	base::result_void parse_buffer(const string &buffer, bool just_analyse);
 
-	void parse_legacy_macros(bool just_analyse);
+	base::result_void parse_legacy_macros(bool just_analyse);
 	void handle_legacy_macro(int &line_no, int &NumIfDefs, bool *IfDefed, bool just_analyse);
 
 	const Class *get_constant_type(const string &str);
 	void get_constant_value(const string &str, Value &value);
 
-	void parse();
+	base::result_void parse();
 	void realize_tree(shared<Node> node);
 	void prerealize_all_class_names_in_block(shared<Node> node, Class *ns);
 	void concretify_all_functions();

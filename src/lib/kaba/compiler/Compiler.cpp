@@ -693,9 +693,14 @@ void register_functions(Module* s) {
 }
 #endif
 
-void Compiler::compile(Module *m) {
+base::result_void Compiler::compile(Module *m) {
 	Compiler c(m);
-	c._compile();
+	try {
+		c._compile();
+	} catch (Exception& e) {
+		return base::Error(e.text);
+	}
+	return base::result_success();
 }
 
 // generate opcode

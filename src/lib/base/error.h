@@ -170,10 +170,20 @@ string str(const base::result<T, E>& e) {
 		return X.error(); \
 	auto& VAR = X.value();
 
-#define RESULT_PROPAGATE_ERROR_VOID(EXPR) { \
+#define RESULT_PROPAGATE_ERROR_VOID(EXPR) \
+{ \
 	auto X = (EXPR); \
 	if (X.has_error()) \
 		return X.error(); \
-	}
+}
+
+#define RESULT_PROPAGATE_ERROR_VOID_CLEANUP(EXPR, EXPR_FAILED) \
+{ \
+	auto X = (EXPR); \
+	if (X.has_error()) { \
+		EXPR_FAILED; \
+		return X.error(); \
+	} \
+}
 
 #endif

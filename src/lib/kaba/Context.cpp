@@ -258,8 +258,6 @@ base::result<shared<Module>> Context::load_module(const Path& filename, Compiler
 }
 
 base::result<shared<Module>> Context::create_module_for_source(const string& source, const Path& filename, CompilerFlags flags) {
-	int num_errors_before = get_errors().num;
-
 	bool just_analyse = flags == CompilerFlags::JustParse;
 
 	//msg_write("loading " + filename.str());
@@ -273,9 +271,6 @@ base::result<shared<Module>> Context::create_module_for_source(const string& sou
 	// load
 	auto module = p->create_empty_module(filename);
 	RESULT_PROPAGATE_ERROR_VOID(module->load_from_source(source, just_analyse));
-
-	if (get_errors().num > num_errors_before)
-		return base::Error("...");
 
 	base::remove_if(public_modules, [&_filename] (shared<Module> m) {
 		return m->filename == _filename;
@@ -318,7 +313,7 @@ base::result_void Context::execute_single_command(const string &cmd) {
 	}
 
 // find expressions
-	parser->Exp.analyse(tree, cmd);
+	RESULT_PROPAGATE_ERROR_VOID_CLEANUP(parser->Exp.analyse(tree, cmd), compile_context_end());
 	if (parser->Exp.empty()) {
 		compile_context_end();
 		return base::result_success();
@@ -376,7 +371,7 @@ base::result_void Context::execute_single_command(const string &cmd) {
 		tree->show("parse:a");
 
 // compile
-	Compiler::compile(s.get());
+	RESULT_PROPAGATE_ERROR_VOID_CLEANUP(Compiler::compile(s.get()), compile_context_end());
 
 
 	if (config.target.interpreted) {

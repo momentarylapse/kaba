@@ -74,16 +74,17 @@ Parser::Parser(SyntaxTree *t) :
 }
 
 
-void Parser::parse_buffer(const string &buffer, bool just_analyse) {
-	Exp.analyse(tree, buffer);
+base::result_void Parser::parse_buffer(const string &buffer, bool just_analyse) {
+	RESULT_PROPAGATE_ERROR_VOID(Exp.analyse(tree, buffer));
 
-	parse_legacy_macros(just_analyse);
+	RESULT_PROPAGATE_ERROR_VOID(parse_legacy_macros(just_analyse));
 
-	parse();
+	RESULT_PROPAGATE_ERROR_VOID(parse());
 
 	if (config.verbose)
 		tree->show("parse:a");
 
+	return base::result_success();
 }
 
 // find the type of a (potential) constant
@@ -205,11 +206,10 @@ shared<Node> Parser::try_parse_format_string(Block *block, Value &v, int token_i
 
 		//msg_write("format:  " + xx);
 		ExpressionBuffer ee;
-		try {
-			ee.analyse(tree, xx);
-		} catch (Exception& e) {
-			throw;
-		}
+		auto res = ee.analyse(tree, xx);
+		if (res.has_error())
+			throw Exception(res.error().msg, "", -1, -1, -1, nullptr);
+
 		ee.lines[0].physical_line = Exp.token_logical_line(token_id)->physical_line;
 		for (auto& t: ee.lines[0].tokens)
 			t.pos += Exp.token_line_offset(token_id) + p0 + 2;
@@ -940,32 +940,41 @@ void Parser::realize_tree(shared<Node> node) {
 }
 
 // convert text into script data
-void Parser::parse() {
-	Exp.reset_walker();
-	Exp.do_error_endl = [this] {
-		do_error_exp("unexpected newline");
-	};
+base::result_void Parser::parse() {
+	int num_errors_before = context->get_errors().num;
 
-	tree->root_node = parse_abstract_top_level();
+	try {
+		Exp.reset_walker();
+		Exp.do_error_endl = [this] {
+			do_error_exp("unexpected newline");
+		};
 
-	realize_tree(tree->root_node);
+		tree->root_node = parse_abstract_top_level();
 
-	concretify_all_functions();
-	
-	tree->show("aaa");
+		realize_tree(tree->root_node);
 
-#ifndef _NDEBUG
-	for (auto *f: tree->functions)
-		test_node_recursion(f->block_node.get(), tree->base_class, "a " + f->long_name());
-#endif
+		concretify_all_functions();
 
-	for (int i=0; i<tree->owned_classes.num; i++) // array might change...
-		auto_implementer.implement_functions(tree->owned_classes[i]);
+		tree->show("aaa");
 
 #ifndef _NDEBUG
-	for (auto *f: tree->functions)
-		test_node_recursion(f->block_node.get(), tree->base_class, "b " + f->long_name());
+		for (auto *f: tree->functions)
+			test_node_recursion(f->block_node.get(), tree->base_class, "a " + f->long_name());
 #endif
+
+		for (int i=0; i<tree->owned_classes.num; i++) // array might change...
+			auto_implementer.implement_functions(tree->owned_classes[i]);
+
+#ifndef _NDEBUG
+		for (auto *f: tree->functions)
+			test_node_recursion(f->block_node.get(), tree->base_class, "b " + f->long_name());
+#endif
+	} catch (Exception& e) {
+		return base::Error(e.text);
+	}
+	if (context->get_errors().num > num_errors_before)
+		return base::Error("...");
+	return base::result_success();
 }
 
 }

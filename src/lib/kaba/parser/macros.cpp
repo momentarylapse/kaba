@@ -90,15 +90,20 @@ void Parser::handle_legacy_macro(int &line_no, int &NumIfDefs, bool *IfDefed, bo
 }
 
 // ... maybe some time later
-void Parser::parse_legacy_macros(bool just_analyse) {
+base::result_void Parser::parse_legacy_macros(bool just_analyse) {
 	int NumIfDefs = 0;
 	bool IfDefed[1024];
+	bool has_errors = false;
 	
 	for (int i=0; i<Exp.lines.num-1; i++) {
 
 		if (Exp.lines[i].tokens[0].name[0] == '#') {
 			Exp.jump(Exp.lines[i].token_ids[0]);
-			handle_legacy_macro(i, NumIfDefs, IfDefed, just_analyse);
+			try {
+				handle_legacy_macro(i, NumIfDefs, IfDefed, just_analyse);
+			} catch (Exception& e) {
+				has_errors = true;
+			}
 		} else {
 #if 0
 			Exp.cur = Exp.cur_line->exp[Exp.cur_exp].name;
@@ -150,6 +155,9 @@ void Parser::parse_legacy_macros(bool just_analyse) {
 #endif
 		}
 	}
+	if (has_errors)
+		return base::Error("...");
+	return base::result_success();
 }
 
 };
