@@ -18,8 +18,6 @@ shared<Module> get_import_module(Parser *parser, const string &name, int token);
 
 void add_enum_label(const Class *type, int value, const string &label);
 
-shared<Node> build_abstract_tuple(const Array<shared<Node>> &el);
-
 void crash() {
 	int *p = nullptr;
 	*p = 4;
