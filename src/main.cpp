@@ -279,8 +279,12 @@ public:
 			filename = filename.absolute().canonical();
 
 		auto s = kaba::default_context->load_module(filename, flag_just_check_syntax ? kaba::CompilerFlags::JustParse : kaba::CompilerFlags::None);
-		if (s.has_error())
-			die(kaba::default_context->get_errors()[0].str());
+		if (s.has_error()) {
+			if (kaba::default_context->get_errors().num > 0)
+				die(kaba::default_context->get_errors()[0].str());
+			else
+				die(s.error().msg);
+		}
 
 		if (symbols_out_file)
 			export_symbols(*s, symbols_out_file);

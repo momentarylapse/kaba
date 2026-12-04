@@ -248,13 +248,9 @@ base::result<shared<Module>> Context::load_module(const Path& filename, Compiler
 			return ps;
 
 	// read file
-	auto source = os::fs::read_text2(_filename);
-	if (source.has_error()) {
-		loading_module_stack.pop();
-		return source.error();
-	}
+	RESULT_PROPAGATE_ERROR(source, os::fs::read_text2(_filename), x);
 
-	return create_module_for_source(*source, filename, flags);
+	return create_module_for_source(source, filename, flags);
 }
 
 base::result<shared<Module>> Context::create_module_for_source(const string& source, const Path& filename, CompilerFlags flags) {

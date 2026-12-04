@@ -43,7 +43,7 @@ string shell_execute(const string &cmd, bool verbose) {
 	int r = pclose(f);
 //	int r = system(cmd.c_str());
 	if (r != 0)
-		throw Exception("failed to run shell command");
+		throw Exception("failed to run shell command: " + cmd);
 	return buffer;
 #else
 	return "";
