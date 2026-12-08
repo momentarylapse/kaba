@@ -45,6 +45,7 @@ struct color {
 
 	color linear_to_srgb() const;
 	color srgb_to_linear() const;
+	color convert(ColorSpace from, ColorSpace to) const;
 
 	void _cdecl get_int_rgb(int *i) const;
 	void _cdecl get_int_argb(int *i) const;

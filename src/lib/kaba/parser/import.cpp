@@ -15,6 +15,7 @@
 namespace kaba {
 
 void SetImmortal(SyntaxTree *ps);
+Path absolute_path(const Path &filename);
 
 
 Path try_find_in_package(Package* p, const string& name) {
@@ -47,7 +48,7 @@ base::optional<ImportLocation> find_import_module_file(Module *s, const string &
 		while (n < name.num and name[n] == '/')
 			n++;
 
-		Path filename = (s->filename.parent() | string("../").repeat(n-1)).canonical() | (name.sub(n) + ".kaba");
+		Path filename = absolute_path(s->filename.parent() | string("../").repeat(n-1)) | (name.sub(n) + ".kaba");
 		if (os::fs::exists(filename))
 			return ImportLocation{nullptr, filename};
 
@@ -67,7 +68,7 @@ shared<Module> get_import_module(Parser* parser, const string& name, int token_i
 
 	// internal packages?
 	for (auto p: weak(parser->context->internal_packages))
-		if (p->main_module->filename.str() == name)
+		if (p->name == name)
 			return p->main_module;
 
 	auto location = find_import_module_file(parser->tree->module, name);
@@ -87,7 +88,7 @@ shared<Module> get_import_module(Parser* parser, const string& name, int token_i
 	auto x = parser->context->load_module(location->filename, flags);
 	if (x.has_error()) {
 		msg_left();
-		throw Exception("...import", "", -1, -1, -1, parser->tree->module);
+		return nullptr;
 	}
 	auto include = *x;
 	include->package = location->package;

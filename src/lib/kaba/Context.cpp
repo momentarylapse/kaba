@@ -80,11 +80,17 @@ string CompilerError::str() const {
 }
 
 
-Path absolute_module_path(const Path &filename) {
+Path absolute_path(const Path &filename) {
 	if (filename.is_relative())
 		return (config.directory | filename).absolute().canonical();
 	else
 		return filename.absolute().canonical();
+}
+
+Path relative_path(const Path &filename) {
+	if (filename.is_in(config.directory.absolute()))
+		return filename.relative_to(config.directory.absolute());
+	return filename;
 }
 
 Context::Context() {
@@ -146,7 +152,7 @@ Package* Context::get_package_for(const Path& path) {
 }
 
 Package* Context::load_package_for(const Path& path) {
-	Path dir = path.absolute().canonical();
+	Path dir = absolute_path(path);
 	for (int i=0; i<5; i++) {
 		if (auto p = try_load_package_dir(dir))
 			return p;
@@ -219,16 +225,23 @@ Path Package::default_directory(Context* ctx) const {
 	return ctx->packages_root() | name;
 }
 
-shared<Module> Package::create_empty_module(const Path &filename) {
-	shared s = context->create_empty_module(filename);
+shared<Module> Package::create_empty_module(const Path& _filename) {
+	auto filename = absolute_path(_filename);
+	shared s = new Module(context, filename);
 	s->package = this;
 	return s;
 }
 
 shared<Module> Context::deprecated__load_module_throw(const Path& filename, bool just_analyse) {
 	auto x = load_module(filename, just_analyse ? CompilerFlags::JustParse : CompilerFlags::None);
+	if (x.has_error()) {
+		msg_write(get_errors().num);
+		for (const auto& e: get_errors()) {
+			msg_write(e.str());
+		}
+	}
 	if (x.has_error())
-		throw Exception("...lmt", "", 0, 0, 0, nullptr);
+		throw Exception("...lmt " + get_errors()[0].message + "  " + str(filename), "", 0, 0, 0, nullptr);
 	return *x;
 }
 
@@ -240,7 +253,7 @@ shared<Module> Context::deprecated__create_module_for_source_throw(const string&
 }
 
 base::result<shared<Module>> Context::load_module(const Path& filename, CompilerFlags flags) {
-	auto _filename = absolute_module_path(filename);
+	auto _filename = absolute_path(filename);
 
 	// already loaded?
 	for (auto ps: public_modules)
@@ -253,13 +266,11 @@ base::result<shared<Module>> Context::load_module(const Path& filename, Compiler
 	return create_module_for_source(source, filename, flags);
 }
 
-base::result<shared<Module>> Context::create_module_for_source(const string& source, const Path& filename, CompilerFlags flags) {
+base::result<shared<Module>> Context::create_module_for_source(const string& source, const Path& _filename, CompilerFlags flags) {
 	bool just_analyse = flags == CompilerFlags::JustParse;
+	const auto filename = absolute_path(_filename);
 
-	//msg_write("loading " + filename.str());
 	config.allow_compilation = !just_analyse;
-
-	auto _filename = absolute_module_path(filename);
 
 	// in package?
 	auto p = get_package_for(filename);
@@ -268,18 +279,18 @@ base::result<shared<Module>> Context::create_module_for_source(const string& sou
 	auto module = p->create_empty_module(filename);
 	RESULT_PROPAGATE_ERROR_VOID(module->load_from_source(source, just_analyse));
 
-	base::remove_if(public_modules, [&_filename] (shared<Module> m) {
-		return m->filename == _filename;
+	base::remove_if(public_modules, [&filename] (shared<Module> m) {
+		return m->filename == filename;
 	});
 	public_modules.add(module);
 
 	return module;
 }
 
-shared<Module> Context::create_empty_module(const Path &filename) {
-	shared s = new Module(this, filename);
-	s->package = get_package_for(filename);
-    return s;
+shared<Module> Context::create_empty_module(const Path &_filename) {
+	auto filename = absolute_path(_filename);
+	auto p = get_package_for(filename);
+	return p->create_empty_module(filename);
 }
 
 /*void Context::remove_module(Module *s) {
@@ -295,7 +306,7 @@ base::result_void Context::execute_single_command(const string &cmd) {
 		return base::result_success();
 	//msg_write("command: " + cmd);
 
-    auto s = create_empty_module("<command-line>");
+    auto s = global_package->create_empty_module("<command-line>");
 	compile_context_begin(s.get());
 	auto tree = s->tree.get();
 	tree->default_import();

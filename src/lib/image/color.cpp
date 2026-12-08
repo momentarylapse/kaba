@@ -191,6 +191,16 @@ color color::srgb_to_linear() const {
 	return from_rgba(s2l(r), s2l(g), s2l(b), a);
 }
 
+color color::convert(ColorSpace from, ColorSpace to) const {
+	if (from == to)
+		return *this;
+	if (from == ColorSpace::Linear and to == ColorSpace::SRGB)
+		return linear_to_srgb();
+	if (from == ColorSpace::SRGB and to == ColorSpace::Linear)
+		return srgb_to_linear();
+	return *this;
+}
+
 bool color::operator ==(const color &c) const {
 	return (r == c.r) and (g == c.g) and (b == c.b) and (a == c.a);
 }

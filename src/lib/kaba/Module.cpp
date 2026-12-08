@@ -21,7 +21,7 @@
 
 namespace kaba {
 
-Path absolute_module_path(const Path &filename);
+Path relative_path(const Path& filename);
 
 
 base::set<Module*> _all_modules_;
