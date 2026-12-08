@@ -111,16 +111,27 @@ xfer<Context> Context::create_new_context() const {
 	return create();
 }
 
-void try_import_dynamic_library_for_package(Package* p, Context* ctx) {
-	const Path dir = p->directory;
-#if HAS_LIB_DL
+Array<Path> find_dynamic_libraries(const Path& dir) {
 #ifdef OS_MAC
-	auto files = os::fs::search(dir, "lib*.dylib", "f");
+	return os::fs::search(dir, "lib*.dylib", "f");
 #elif defined(OS_LINUX)
-	auto files = os::fs::search(dir, "lib*.so", "f");
+	return os::fs::search(dir, "lib*.so", "f");
 #else
-	auto files = os::fs::search(dir, "lib*.dll", "f");
+	return os::fs::search(dir, "lib*.dll", "f");
 #endif
+}
+
+void try_import_dynamic_library_for_package(Package* p) {
+	Path dir = p->directory;
+
+#if HAS_LIB_DL
+	auto files = find_dynamic_libraries(dir);
+
+	if (files.num == 0 and !p->is_installed) {
+		// fallback in case we try to run something inside a package "source" folder
+		dir = p->context->packages_root() | p->name;
+		files = find_dynamic_libraries(dir);
+	}
 
 	if (files.num == 1) {
 		Exporter e(p);
@@ -201,7 +212,7 @@ Package* Context::try_load_package_dir(const Path& dir) {
 		}
 
 	// dll?
-	try_import_dynamic_library_for_package(package, this);
+	try_import_dynamic_library_for_package(package);
 	return package;
 }
 
