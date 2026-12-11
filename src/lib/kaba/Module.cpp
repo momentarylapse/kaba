@@ -171,7 +171,7 @@ const Class *Module::base_class() {
 }
 
 bool Module::is_system_module() const {
-	return filename.basename().find(".kaba") < 0;
+	return package->is_internal;
 }
 
 }

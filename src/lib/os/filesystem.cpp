@@ -56,7 +56,7 @@ base::result<Path> read_symlink(const Path& path, bool auto_convert) {
 	if (e)
 		return base::Error(format("read_symlink '%s': %s", path, e.message().c_str()));
 	if (auto_convert)
-		return path.parent() | l.c_str();
+		return path.parent() | string(l.c_str());
 	return Path(l.c_str());
 }
 
@@ -81,7 +81,7 @@ base::result_void remove(const Path& path) {
 
 Path current_directory() {
 	std::error_code e;
-	return std::filesystem::current_path(e).c_str();
+	return string(std::filesystem::current_path(e).c_str());
 }
 
 

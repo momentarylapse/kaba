@@ -50,7 +50,7 @@ base::optional<ImportLocation> find_import_module_file(Module *s, const string &
 
 		Path filename = absolute_path(s->filename.parent() | string("../").repeat(n-1)) | (name.sub(n) + ".kaba");
 		if (os::fs::exists(filename))
-			return ImportLocation{nullptr, filename};
+			return ImportLocation{s->context->get_package_for(filename), filename};
 
 	} else if (name.num > 0) {
 		// package...
@@ -85,17 +85,15 @@ shared<Module> get_import_module(Parser* parser, const string& name, int token_i
 	auto flags = CompilerFlags::None;
 	if (parser->tree->module->just_analyse or config.fully_linear_output)
 		flags = CompilerFlags::JustParse;
-	auto x = parser->context->load_module(location->filename, flags);
-	if (x.has_error()) {
+	auto include = parser->context->load_module(location->filename, flags);
+	if (include.has_error()) {
 		msg_left();
 		return nullptr;
 	}
-	auto include = *x;
-	include->package = location->package;
 	// os-includes will be appended to syntax_tree... so don't compile yet
 
 	msg_left();
-	return include;
+	return *include;
 }
 
 

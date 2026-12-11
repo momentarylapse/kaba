@@ -97,6 +97,7 @@ Context::Context() {
 	_installation_root = os::app::home_directory | ".kaba";
 	template_manager = new TemplateManager(this);
 	global_package = new Package("-global-", "", Path::EMPTY, this);
+	global_package->is_internal = false;
 }
 
 Context::~Context() {

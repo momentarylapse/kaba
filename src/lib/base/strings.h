@@ -18,7 +18,6 @@ struct bytes : Array<char> {
 	bytes(bytes &&s) noexcept;
 	bytes(const char *str);
 	bytes(const void *str, int l);
-	void __init__();
 	~bytes();
 
 	// functions
@@ -82,6 +81,9 @@ struct string : bytes {
 	string(const void *str, int l);
 #if __cpp_char8_t
 	string(const char8_t *str);
+#endif
+#ifdef OS_WINDOWS
+	string(const wchar_t* str);
 #endif
 
 	// functions

@@ -39,8 +39,7 @@ bytes::bytes() {
 	init(sizeof(unsigned char));
 }
 
-bytes::bytes(const char *str) {
-	init(sizeof(unsigned char));
+bytes::bytes(const char *str) : bytes() {
 	if (str) {
 		int l = strlen(str);
 		resize(l);
@@ -49,26 +48,19 @@ bytes::bytes(const char *str) {
 	}
 }
 
-bytes::bytes(const void *str, int l) {
-	init(sizeof(unsigned char));
+bytes::bytes(const void *str, int l) : bytes() {
 	resize(l);
 	if (l > 0)
 		memcpy(data, str, l);
 }
 
-bytes::bytes(const bytes &s) {
-	init(sizeof(unsigned char));
+bytes::bytes(const bytes &s) : bytes() {
 	simple_assign(&s);
 }
 
-bytes::bytes(bytes &&s) noexcept {
-	init(sizeof(unsigned char));
+bytes::bytes(bytes &&s) noexcept : bytes() {
 	exchange(s);
 	s.clear();
-}
-
-void bytes::__init__() {
-	new(this) bytes;
 }
 
 bytes::~bytes() {
@@ -275,6 +267,19 @@ string::string(const void *str, int l) : bytes(str, l) {}
 
 #if __cpp_char8_t
 string::string(const char8_t *str) : bytes((const char*)str) {}
+#endif
+
+#ifdef OS_WINDOWS
+string::string(const wchar_t* str) : bytes() {
+	if (!str)
+		return;
+	int l = wcslen(str);
+	if (l == 0)
+		return;
+	int size_needed = WideCharToMultiByte(CP_UTF8, 0, str, l, NULL, 0, NULL, NULL);
+	resize(size_needed);
+	WideCharToMultiByte(CP_UTF8, 0, str, l, (char*)data, size_needed, NULL, NULL);
+}
 #endif
 
 string::string(const string &s) {

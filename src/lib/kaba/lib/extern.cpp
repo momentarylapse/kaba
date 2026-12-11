@@ -59,8 +59,8 @@ string function_link_name(Function *f) {
 
 	// internal lib?
 	if (f->owner()->module->is_system_module()) {
-		if (f->owner()->module->filename != "base")
-			name = str(f->owner()->module->filename) + "." + name;
+		if (f->owner()->module->package->name != "base")
+			name = str(f->owner()->module->package->name) + "." + name;
 		name = LIB_LINK_PREFIX + name;
 	} else {
 		if (name.head(5) == "lib__")
@@ -78,8 +78,9 @@ Module *link_most_likely_internal_lib_module(Context *context, const string &nam
 	auto names = name.sub_ref(1).replace(":", ".").explode(".");
 
 	for (auto p: weak(context->internal_packages))
-		if (str(p->main_module->filename) == names[0])
+		if (p->name == names[0])
 			return p->main_module.get();
+
 	return context->internal_packages[0]->main_module.get(); // base
 }
 
@@ -96,15 +97,15 @@ void ExternalLinkData::link(const string &name, void *pointer) {
 	if (name.head(LIB_LINK_PREFIX.num) != LIB_LINK_PREFIX)
 		return;
 
-	auto names = name.sub_ref(1).explode(":");
-	if (auto p = link_most_likely_internal_lib_module(context, name))
+	if (auto p = link_most_likely_internal_lib_module(context, name)) {
 		for (auto f: p->tree->functions) {
 			if (name != function_link_name(f))
-					continue;
-			//	msg_write("LINK  " + name + "   >>   " + f->long_name());
-				f->address = (int_p)pointer;
-				return;
-			}
+				continue;
+		//	msg_write("LINK  " + name + "   >>   " + f->long_name());
+			f->address = (int_p)pointer;
+			return;
+		}
+	}
 	//msg_error("can not override internal link: " + name);
 }
 
