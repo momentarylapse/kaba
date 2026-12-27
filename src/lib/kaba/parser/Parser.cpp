@@ -973,7 +973,7 @@ base::result_void Parser::parse() {
 		return base::Error(e.text);
 	}
 	if (context->get_errors().num > num_errors_before)
-		return base::Error("...");
+		return base::Error(context->get_errors()[num_errors_before].str());
 	return base::result_success();
 }
 

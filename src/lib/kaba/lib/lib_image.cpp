@@ -71,6 +71,7 @@ void SIAddPackageImage(Context *c) {
 		class_derive_from(common_types.object, DeriveFlags::COPY_VTABLE);
 		class_add_element("width", common_types.i32, &Painter::width);
 		class_add_element("height", common_types.i32, &Painter::height);
+		class_add_element("ui_scale", common_types.vec2, &Painter::ui_scale);
 		class_add_func_virtual(Identifier::func::Delete, common_types._void, &ImagePainter::__delete__, Flags::Mutable | Flags::Override);
 	//class_add_func_virtual("end", common_types._void, &HuiPainter::end));
 		class_add_func_virtual("area", common_types.rect, &Painter::area);
