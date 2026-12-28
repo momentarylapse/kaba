@@ -60,10 +60,10 @@ template<class T>
 class XResult : public base::result<T> {
 public:
 	static void __init_raw__(base::optional<T> &self, typename base::xparam<T>::t x) {
-		new(&self) base::result(x);
+		new(&self) base::result<T>(x);
 	}
-	void __init_err__(const base::Error& e) {
-		//new(this) base::result(e);
+	static void __init_err__(base::optional<T> &self, const base::Error& e) {
+		new(&self) base::result<T>(e);
 	}
 	/*T _value() const {
 		try {

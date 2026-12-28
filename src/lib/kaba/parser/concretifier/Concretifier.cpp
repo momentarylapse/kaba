@@ -1188,8 +1188,10 @@ shared<Node> Concretifier::concretify_definitely(shared<Node> node, Block *block
 	group->add(cmd_if);
 
 	// actual value
-	group->add(cp_node(subx)->change_type(t_def));
-	group->set_mutable(sub->is_mutable());
+	if (t_def != common_types._void) {
+		group->add(cp_node(subx)->change_type(t_def));
+		group->set_mutable(sub->is_mutable());
+	}
 	return group;
 }
 
