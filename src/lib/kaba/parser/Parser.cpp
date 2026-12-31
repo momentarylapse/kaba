@@ -970,7 +970,9 @@ base::result_void Parser::parse() {
 			test_node_recursion(f->block_node.get(), tree->base_class, "b " + f->long_name());
 #endif
 	} catch (Exception& e) {
-		return base::Error(e.text);
+		if (context->get_errors().num > num_errors_before)
+			return base::Error(context->get_errors()[num_errors_before].str());
+		return base::Error(e.message());
 	}
 	if (context->get_errors().num > num_errors_before)
 		return base::Error(context->get_errors()[num_errors_before].str());

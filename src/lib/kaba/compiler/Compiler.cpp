@@ -698,7 +698,7 @@ base::result_void Compiler::compile(Module *m) {
 	try {
 		c._compile();
 	} catch (Exception& e) {
-		return base::Error(e.text);
+		return base::Error(e.message());
 	}
 	return base::result_success();
 }
