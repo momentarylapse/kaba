@@ -1000,6 +1000,7 @@ shared<Node> AbstractParser::parse_abstract_statement_lambda() {
 	auto n = parse_abstract_function_header(Flags::Static);
 
 	// lambda body
+	auto sid = StatementID::LambdaFull;
 	if (Exp.end_of_line()) {
 		expect_new_line_with_indent();
 		// indented block
@@ -1010,9 +1011,10 @@ shared<Node> AbstractParser::parse_abstract_statement_lambda() {
 		auto b = add_node_block(nullptr, common_types.unknown, Exp.cur_token());
 		b->add(parse_abstract_operand_greedy());
 		n->set_param(4, b);
+		sid = StatementID::LambdaCompact;
 	}
 
-	auto node = add_node_statement(StatementID::Lambda, n->token_id, common_types.unknown);
+	auto node = add_node_statement(sid, n->token_id, common_types.unknown);
 	node->set_num_params(1);
 	node->set_param(0, n);
 

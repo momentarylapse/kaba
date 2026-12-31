@@ -914,7 +914,7 @@ void Parser::realize_tree(shared<Node> node) {
 
 	// realize all lambdas
 	node = Transformer::transform_node(node, [this] (shared<Node> n) {
-		if (n->kind == NodeKind::Statement and n->as_statement()->id == StatementID::Lambda) {
+		if (n->kind == NodeKind::Statement and (n->as_statement()->id == StatementID::LambdaFull or n->as_statement()->id == StatementID::LambdaCompact)) {
 			realize_lambda(n, tree->base_class);
 		}
 		return n;

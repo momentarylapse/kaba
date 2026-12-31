@@ -308,7 +308,7 @@ shared<Node> create_bind(Concretifier *concretifier, shared<Node> inner_callable
 	return nullptr;
 }
 
-shared<Node> Concretifier::concretify_statement_lambda(shared<Node> node, Block *block, const Class *ns) {
+shared<Node> Concretifier::concretify_statement_lambda(shared<Node> node, Block *block, const Class *ns, bool compact) {
 	auto f = node->params[0]->as_func();
 
 
@@ -320,11 +320,10 @@ shared<Node> Concretifier::concretify_statement_lambda(shared<Node> node, Block 
 
 	parser->cur_func = f;
 
-	if (f->block_node->params.num == 1) {
-		// func(i)              (multi line)
-		//     bla..
-		//     return i*i       (explicit return)
+	if (compact) {
+		// func(i) i*i      (single line, direct return)
 
+		// deduce return type
 		auto cmd = f->block_node->params[0];
 		cmd = concretify_node(cmd, f->block.get(), block->name_space());
 
@@ -341,10 +340,10 @@ shared<Node> Concretifier::concretify_statement_lambda(shared<Node> node, Block 
 		}
 
 	} else {
-		// func(i) i*i      (single line, direct return)
+		// func(i)              (multi line)
+		//     bla..
+		//     return i*i       (explicit return)
 		f->block_node->type = common_types.unknown;
-		f->literal_return_type = common_types._void;
-		f->effective_return_type = common_types._void;
 		concretify_node(f->block_node.get(), f->block.get(), f->name_space);
 	}
 
@@ -515,8 +514,10 @@ shared<Node> Concretifier::concretify_statement(shared<Node> node, Block *block,
 		return concretify_statement_try(node, block, ns);
 	if (s->id == StatementID::Raise)
 		return concretify_statement_raise(node, block, ns);
-	if (s->id == StatementID::Lambda)
-		return concretify_statement_lambda(node, block, ns);
+	if (s->id == StatementID::LambdaCompact)
+		return concretify_statement_lambda(node, block, ns, true);
+	if (s->id == StatementID::LambdaFull)
+		return concretify_statement_lambda(node, block, ns, false);
 	if (s->id == StatementID::Match)
 		return concretify_statement_match(node, block, ns);
 	if (s->id == StatementID::TrustMe)

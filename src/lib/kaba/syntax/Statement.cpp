@@ -71,7 +71,8 @@ void SIAddStatements() {
 	add_statement(Identifier::Try, StatementID::Try); // return: ParamType will be defined by the parser!
 	add_statement(Identifier::Except, StatementID::Except); // return: ParamType will be defined by the parser!
 	add_statement(Identifier::Pass, StatementID::Pass);
-	add_statement(Identifier::Lambda, StatementID::Lambda);
+	add_statement(Identifier::Lambda, StatementID::LambdaFull);
+	add_statement(Identifier::Lambda, StatementID::LambdaCompact);
 	add_statement(Identifier::Func, StatementID::Func);
 	add_statement(Identifier::RawFunctionPointer, StatementID::RawFunctionPointer, 1);
 	add_statement(Identifier::TrustMe, StatementID::TrustMe, 1); // [BLOCK]
