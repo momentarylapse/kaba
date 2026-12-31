@@ -222,6 +222,8 @@ void SIAddPackageOSPath(Context *c) {
 			func_add_param("p", common_types.path);
 		class_add_func("relative_to", common_types.path, &Path::relative_to, Flags::Pure);
 			func_add_param("p", common_types.path);
+		class_add_func("with", common_types.path, &Path::with, Flags::Pure);
+			func_add_param("s", common_types.string);
 		class_add_const("EMPTY", common_types.path, &Path::EMPTY);
 		class_add_func("@from_str", common_types.path, &KabaPath::from_str, Flags::Static | Flags::Pure);
 			func_add_param("p", common_types.string);
